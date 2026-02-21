@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hand Tracing Game</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .game-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .video-container { 
+            background: white; 
+            border-radius: 15px; 
+            overflow: hidden; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 25px;
+        }
+        .stats-card { 
+            background: rgba(255,255,255,0.9); 
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .progress-bar-custom { 
+            height: 20px; 
+            margin-top: 8px; 
+            border-radius: 10px; 
+            background-color: #e9ecef;
+        }
+        .progress-bar-fill { 
+            height: 100%; 
+            border-radius: 10px; 
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+        }
+        .btn-action { 
+            padding: 12px 25px; 
+            font-weight: 600; 
+            border-radius: 50px; 
+            transition: all 0.3s;
+        }
+        .shape-display { 
+            font-size: 1.4rem; 
+            font-weight: 700; 
+            color: #2c3e50; 
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="text-center mb-4">
+            <h1 class="text-white display-4 fw-bold">🖐️ Hand Tracing Challenge</h1>
+            <p class="text-white-50">Trace the shapes with your finger to score points!</p>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="video-container">
+                    <img src="{{ url_for('video_feed') }}" class="img-fluid" id="video-feed">
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="stats-card">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="mb-0">Game Stats</h3>
+                        <button class="btn btn-outline-danger btn-action" id="reset-btn">🔄 Reset Game</button>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between">
+                            <span>Score:</span>
+                            <strong id="score">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span>Level:</span>
+                            <strong id="level">1</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span>High Score:</span>
+                            <strong id="high-score">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>Current Shape:</span>
+                            <span class="shape-display" id="current-shape">Circle</span>
+                        </div>
+                        <div class="progress mt-2 progress-bar-custom">
+                            <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+                        </div>
+                        <small class="text-muted d-block text-center mt-2" id="completion">0% Complete</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span>Time Remaining:</span>
+                            <strong id="timer">120s</strong>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info" id="instructions">
+                        <small>🖐️ Show your hand → ✏️ Trace the shape → 🎯 Hit 85% accuracy!</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const updateInterval = setInterval(() => {
+            fetch('/api/state')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('score').textContent = data.score;
+                    document.getElementById('level').textContent = data.level;
+                    document.getElementById('high-score').textContent = data.high_score;
+                    document.getElementById('current-shape').textContent = data.current_shape;
+                    document.getElementById('timer').textContent = data.time_remaining + 's';
+                    
+                    const pct = Math.round(data.completion * 100);
+                    document.getElementById('completion').textContent = pct + '% Complete';
+                    document.getElementById('progress-bar').style.width = pct + '%';
+                    
+                    if (data.time_remaining <= 0) {
+                        document.getElementById('instructions').className = 'alert alert-warning';
+                        document.getElementById('instructions').innerHTML = '<strong>⏰ Time\'s up! Final score: ' + data.score + '</strong>';
+                    }
+                })
+                .catch(console.error);
+        }, 500);
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            fetch('/api/reset', { method: 'POST' })
+                .then(() => location.reload());
+        });
+    </script>
+</body>
+</html>
